@@ -11,3 +11,4 @@ The price comparison page of one product: every shop's offer, the cheapest one h
 
 The build writes the commit it was built from into `<meta name="build-commit">`; on GitHub Actions the e2e tests
 check that the served page was built from the commit under test.
+CI cache validation: documentation-only update.
