@@ -1,0 +1,52 @@
+name: Web CI
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Cache node_modules
+        uses: actions/cache@v6
+        with:
+          path: node_modules
+          key: deps-${{ github.sha }}
+      - run: npm ci
+      - run: npm run test:coverage
+      - name: Share dist with e2e
+        uses: actions/cache@v6
+        with:
+          path: dist
+          key: dist-${{ runner.os }}
+      - run: npm run build
+
+  e2e:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        browser: [chromium, firefox]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - name: Restore dist
+        uses: actions/cache@v6
+        with:
+          path: dist
+          key: dist-${{ runner.os }}
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npx playwright test --project=${{ matrix.browser }}
+      - name: Upload report
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: playwright-report/
